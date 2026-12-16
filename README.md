@@ -6,158 +6,156 @@
 ![Discord](https://img.shields.io/badge/Discord_Rich_Presence-5865F2?logo=discord&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
-Mostra no seu perfil do Discord o que você está assistindo no Jellyfin (filmes, séries e animes), seja no PC ou na TV.
-
-> **English:** Discord Rich Presence for Jellyfin. Shows the movie, series or anime you are watching as a "Watching" activity, with the TMDB poster, a progress bar and a play/pause icon. It runs as a small Node.js + TypeScript app on Windows next to your Jellyfin server (Docker or not), polls `GET /Sessions` and talks to the Discord desktop app over local IPC: no bot, no user token, no Jellyfin plugin. Setup steps below are in Portuguese, but the `.env.example` is self-explanatory.
+Shows what you are watching on Jellyfin (movies, series and anime) on your Discord profile, whether you watch on your PC or on your TV.
 
 ```
-Assistindo Breaking Bad
-T1 · E3 — Pilot
-[pôster]  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ 12:04 / 47:00
+Watching Breaking Bad
+S1 · E3 — Pilot
+[poster]  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ 12:04 / 47:00
 ```
 
-- Funciona com filmes e episódios. Mostra título, temporada/episódio e a barra de progresso, sempre como atividade **Assistindo**.
-- Um ícone pequeno no canto da capa mostra play ou pausa. Na pausa, a barra some. Quando a reprodução para, a presença é limpa.
-- O Discord só é atualizado quando algo muda: título, pausa, seek ou capa. O app manda no máximo uma atualização a cada 15s.
-- A capa é o pôster do TMDB (para séries, o pôster da série). Se não houver pôster, usa a imagem padrão.
-- Se houver mais de uma sessão sua tocando, mostra a que começou por último.
-- Se o Discord ou o Jellyfin estiverem fechados, o app espera e reconecta sozinho.
+- Works with movies and episodes. Shows the title, season/episode and a progress bar, always as a **Watching** activity.
+- A small icon in the corner of the poster shows play or pause. While paused, the progress bar is hidden. When playback stops, the presence is cleared.
+- Discord is only updated when something changes: title, pause, seek or cover. The app sends at most one update every 15s.
+- The cover is the TMDB poster (for series, the series poster). If there is no poster, a default image is used.
+- If more than one of your sessions is playing, the one that started most recently is shown.
+- If Discord or Jellyfin is closed, the app waits and reconnects by itself.
 
-Roda direto no Windows (fora do Docker) e fala com o Discord desktop pelo IPC local, sem token de usuário.
+It is a small Node.js + TypeScript app that runs on Windows next to your Jellyfin server (in Docker or not). It polls `GET /Sessions` and talks to the Discord desktop app over local IPC: no bot, no user token, no Jellyfin plugin.
 
 ---
 
-## Guia de configurações externas
+## External setup guide
 
-Você vai precisar de três coisas: um **app no Discord**, uma **API key do Jellyfin** e, se quiser capas, um **token do TMDB**. Tudo vai para o arquivo `.env`.
+You need three things: a **Discord application**, a **Jellyfin API key** and, if you want covers, a **TMDB token**. Everything goes into the `.env` file.
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-### 1. Aplicação no Discord → `DISCORD_CLIENT_ID`
+### 1. Discord application → `DISCORD_CLIENT_ID`
 
-O nome da aplicação é o que aparece no seu perfil, então escolha bem.
+The application name is what shows up on your profile, so choose it carefully.
 
-1. Abra https://discord.com/developers/applications e entre com a sua conta.
-2. Clique em **New Application**, dê o nome **Jellyfin**, aceite os termos e clique em **Create**.
-3. Em **General Information**, copie o **Application ID** e cole no `.env`:
+1. Open https://discord.com/developers/applications and sign in.
+2. Click **New Application**, name it **Jellyfin**, accept the terms and click **Create**.
+3. In **General Information**, copy the **Application ID** into `.env`:
    ```
    DISCORD_CLIENT_ID=123456789012345678
    ```
-4. **Imagem padrão:** vá em **Rich Presence → Art Assets** e clique em **Add Image(s)**.
-   - Use uma imagem quadrada de pelo menos 512×512 (por exemplo, o logo do Jellyfin).
-   - Dê a ela o nome **`jellyfin`**, exatamente assim, em minúsculas. É o nome que o app procura.
-   - Clique em **Save Changes**. O Discord pode levar alguns minutos para começar a mostrar a imagem.
-5. **Ícones de play e pausa:** na mesma tela, envie os dois arquivos da pasta [`assets/`](assets) deste projeto, com estes nomes:
-   - [`assets/play.png`](assets/play.png) com o nome **`play`**;
-   - [`assets/pause.png`](assets/pause.png) com o nome **`pause`**.
+4. **Default image:** go to **Rich Presence → Art Assets** and click **Add Image(s)**.
+   - Use a square image of at least 512×512 (the Jellyfin logo, for example).
+   - Name it **`jellyfin`**, exactly like that, in lowercase. That is the name the app looks for.
+   - Click **Save Changes**. Discord may take a few minutes to start showing the image.
+5. **Play and pause icons:** on the same page, upload the two files from this project's [`assets/`](assets) folder with these names:
+   - [`assets/play.png`](assets/play.png) named **`play`**;
+   - [`assets/pause.png`](assets/pause.png) named **`pause`**.
 
-   Eles aparecem pequenos, no canto inferior direito da capa: play enquanto toca, pausa quando está pausado.
-6. No **Discord desktop**, abra **Configurações de usuário → Privacidade de atividades** e ligue **Compartilhar minha atividade** (o nome exato pode variar um pouco com a versão). Sem isso, ninguém vê a presença.
+   They show up small, in the bottom-right corner of the poster: play while playing, pause while paused.
+6. In the **Discord desktop app**, open **User Settings → Activity Privacy** and turn on **Share your detected activities with others** (the exact wording may vary between versions). Without it, nobody sees the presence.
 
-Não precisa de bot, de OAuth2 nem de "Client Secret".
+No bot, OAuth2 or "Client Secret" is needed.
 
-### 2. API key do Jellyfin → `JELLYFIN_API_KEY`, `JELLYFIN_URL`, `JELLYFIN_USER`
+### 2. Jellyfin API key → `JELLYFIN_API_KEY`, `JELLYFIN_URL`, `JELLYFIN_USER`
 
-1. Abra o Jellyfin no navegador (http://localhost:8096) com um usuário **administrador**.
-2. Vá em **Painel de controle → Avançado → Chaves de API**.
-3. Clique em **+** e dê o nome **Discord Presence**. Copie a chave gerada:
+1. Open Jellyfin in the browser (for example http://localhost:8096) as an **administrator**.
+2. Go to **Dashboard → Advanced → API Keys**.
+3. Click **+**, name it **Discord Presence** and copy the generated key:
    ```
    JELLYFIN_API_KEY=0123456789abcdef0123456789abcdef
    ```
-4. Como o Docker Compose publica a porta 8096 no PC, a URL é:
+4. Set the server address. If Jellyfin runs in Docker on the same PC with port 8096 published, it is:
    ```
    JELLYFIN_URL=http://localhost:8096
    ```
-5. Em `JELLYFIN_USER`, coloque o **nome do usuário** com que você assiste. Ele aparece em **Painel de controle → Usuários**, e maiúsculas e minúsculas não importam. Só as sessões desse usuário entram na presença.
+5. In `JELLYFIN_USER`, put the **user name** you watch with. It is listed under **Dashboard → Users** and is case-insensitive. Only that user's sessions are shown.
    ```
    JELLYFIN_USER=alice
    ```
 
-A chave tem acesso de administrador ao servidor. Ela fica só no `.env`, que está no `.gitignore`. Para revogar, é só apagá-la na mesma tela.
+The key has administrator access to the server. It only lives in `.env`, which is in `.gitignore`. To revoke it, delete it on the same page.
 
-### 3. Token do TMDB → `TMDB_TOKEN` (opcional)
+### 3. TMDB token → `TMDB_TOKEN` (optional)
 
-Sem o token, a presença usa sempre a imagem padrão `jellyfin`.
+Without the token, the presence always uses the default `jellyfin` image.
 
-1. Crie uma conta em https://www.themoviedb.org/signup e confirme o e-mail.
-2. Abra https://www.themoviedb.org/settings/api e peça uma chave do tipo **Developer**. Explique que é para uso pessoal e preencha o formulário. A aprovação é imediata.
-3. Na mesma página aparecem duas credenciais. Copie o **API Read Access Token**, aquele bem longo que começa com `eyJ`. **Não** é a "API Key" curta.
+1. Create an account at https://www.themoviedb.org/signup and confirm your email.
+2. Open https://www.themoviedb.org/settings/api and request a **Developer** key. Say it is for personal use and fill in the form. Approval is immediate.
+3. The page shows two credentials. Copy the **API Read Access Token**, the long one that starts with `eyJ`. It is **not** the short "API Key".
    ```
    TMDB_TOKEN=eyJhbGciOiJIUzI1NiJ9....
    ```
 
-As capas dependem de o Jellyfin ter os IDs do TMDB nos itens. O provedor de metadados **TheMovieDb** vem ligado por padrão. Se um título aparecer sem capa, use **Identificar** ou **Atualizar metadados** nele no Jellyfin.
+Covers depend on Jellyfin having TMDB ids on the items. The **TheMovieDb** metadata provider is enabled by default. If a title shows up without a cover, use **Identify** or **Refresh Metadata** on it in Jellyfin.
 
 ---
 
-## Rodando
+## Running
 
-Precisa do **Node.js 24** ou mais novo. O TypeScript roda direto, sem build.
+Requires **Node.js 24** or newer. TypeScript runs directly, with no build step.
 
 ```powershell
 npm install
 ```
 
-### Em segundo plano (o jeito normal)
+### In the background (the normal way)
 
-Dê dois cliques nos atalhos da pasta do projeto:
+Double-click the shortcuts in the project folder:
 
-| Atalho | O que faz |
+| Shortcut | What it does |
 | --- | --- |
-| `iniciar.cmd` | Inicia sem janela. Se já estiver rodando, só mostra o status e as últimas linhas do log. |
-| `parar.cmd` | Para o app. O Discord limpa a presença sozinho. |
+| `start-presence.cmd` | Starts with no window. If it is already running, it just shows the status and the last log lines. |
+| `stop-presence.cmd` | Stops the app. Discord clears the presence by itself. |
 
-O log fica em `logs\presence.log`. Ele só ganha linha quando algo muda:
+The log is written to `logs\presence.log`. It only gets a new line when something changes:
 
 ```
-16/12/2026, 20:01:15 [jellyfin] conectado
-16/12/2026, 20:01:15 [capa] ok
-16/12/2026, 20:01:15 [discord] conectado
-16/12/2026, 20:01:15 [presença] Breaking Bad — T1 · E3 — Pilot — Reproduzindo
-16/12/2026, 20:09:45 [presença] Breaking Bad — T1 · E3 — Pilot — Pausado
+2026-12-16 20:01:15 [jellyfin] connected
+2026-12-16 20:01:15 [cover] ok
+2026-12-16 20:01:15 [discord] connected
+2026-12-16 20:01:15 [presence] Breaking Bad — S1 · E3 — Pilot — Playing
+2026-12-16 20:09:45 [presence] Breaking Bad — S1 · E3 — Pilot — Paused
 ```
 
-Para acompanhar o log ao vivo:
+To follow the log live:
 
 ```powershell
 Get-Content .\logs\presence.log -Tail 20 -Wait -Encoding UTF8
 ```
 
-### Iniciar com o Windows
+### Start with Windows
 
-O comando abaixo cria a tarefa agendada **Jellyfin Discord Presence**. Ela inicia o app sem janela quando você entra no Windows. Não precisa de administrador.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\presence.ps1 instalar
-```
-
-Para desfazer:
+The command below creates the scheduled task **Jellyfin Discord Presence**, which starts the app with no window when you sign in to Windows. No administrator rights needed.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\presence.ps1 remover
+powershell -ExecutionPolicy Bypass -File .\scripts\presence.ps1 install
 ```
 
-O mesmo script também aceita `iniciar`, `parar` e `status`. O `status` mostra o PID, a RAM, se a tarefa está instalada e as últimas linhas do log.
+To undo it:
 
-Se você trocar a versão do Node (pelo nvm, por exemplo), rode `instalar` de novo, porque a tarefa guarda o caminho do `node.exe`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\presence.ps1 uninstall
+```
 
-### Consumo
+The same script also accepts `start`, `stop` and `status`. `status` shows the PID, RAM, whether the task is installed and the last log lines.
 
-Medido aqui:
-- **CPU:** praticamente zero. Foram 0,6s de processamento em 7 minutos, já que o app só faz uma requisição local a cada 15s.
-- **RAM:** cerca de **80 MB**. Quase tudo é o próprio Node: um script vazio já usa ~56 MB, o TypeScript nativo soma ~10 MB e o app, ~13 MB.
+If you change your Node version (with nvm, for example), run `install` again, because the task stores the path to `node.exe`.
 
-### No terminal (para depurar)
+### Resource usage
+
+Measured on a desktop PC:
+- **CPU:** practically zero. 0.6s of CPU time over 7 minutes, since the app only makes one local request every 15s.
+- **RAM:** about **80 MB**. Almost all of it is Node itself: an empty script already uses ~56 MB, native TypeScript adds ~10 MB and the app ~13 MB.
+
+### In the terminal (for debugging)
 
 ```powershell
 npm start
 ```
 
-Mostra o mesmo log na tela. Ao fechar com Ctrl+C, o Discord limpa a presença sozinho. Não rode junto com a versão em segundo plano, senão ficam duas instâncias disputando a presença.
+Shows the same log on screen. When you quit with Ctrl+C, Discord clears the presence by itself. Do not run it together with the background version, or two instances will fight over the presence.
 
-Testes e checagem de tipos:
+Tests and type checking:
 
 ```powershell
 npm test
@@ -167,32 +165,32 @@ npm test
 npm run typecheck
 ```
 
-## Problemas comuns
+## Troubleshooting
 
-| Mensagem | O que fazer |
+| Message | What to do |
 | --- | --- |
-| `Faltou X no .env` | Copie o `.env.example` para `.env` e preencha. |
-| `Jellyfin recusou a API key (401)` | Confira a chave em Painel → Chaves de API. |
-| `fetch failed` / tempo esgotado no Jellyfin | O container está de pé? Teste http://localhost:8096 no navegador. |
-| `Discord não está aberto` | Abra o Discord desktop. O app conecta sozinho. |
-| `Invalid Client ID` | O `DISCORD_CLIENT_ID` deve ser o **Application ID**, só números. |
-| Presença não aparece para os amigos | Ligue "Compartilhar minha atividade" (passo 1.6). |
-| Sem ícone de play/pausa no canto | Envie `play` e `pause` da pasta `assets/` (passo 1.5) e espere alguns minutos. |
-| Aparece a imagem padrão em vez da capa | Confira o `TMDB_TOKEN` (precisa ser o Read Access Token) e os metadados do item. |
-| Imagem padrão em branco | O asset precisa se chamar `jellyfin`. Espere alguns minutos depois de salvar. |
+| `Missing X in .env` | Copy `.env.example` to `.env` and fill it in. |
+| `Jellyfin rejected the API key (401)` | Check the key under Dashboard → API Keys. |
+| `fetch failed` / timeout on Jellyfin | Is the server up? Open `JELLYFIN_URL` in the browser. |
+| `Discord is not running` | Open the Discord desktop app. The app connects by itself. |
+| `Invalid Client ID` | `DISCORD_CLIENT_ID` must be the **Application ID**, digits only. |
+| Friends do not see the presence | Turn on activity sharing (step 1.6). |
+| No play/pause icon in the corner | Upload `play` and `pause` from `assets/` (step 1.5). If you uploaded them while Discord was open, reload Discord with Ctrl+R: it caches the asset list. |
+| Default image instead of the cover | Check `TMDB_TOKEN` (it must be the Read Access Token) and the item's metadata. |
+| Default image is blank | The asset must be named `jellyfin`. Wait a few minutes after saving. |
 
-## Estrutura
+## Project layout
 
-| Arquivo | Papel |
+| File | Role |
 | --- | --- |
-| `src/presence.ts` | Lógica pura: escolhe a sessão, monta a atividade e decide se mudou (é o que os testes cobrem) |
-| `src/jellyfin.ts` | `GET /Sessions` e o TMDB id da série (`GET /Items?ids=`) |
-| `src/tmdb.ts` | Pôster no TMDB, com cache |
-| `src/discord.ts` | Cliente do IPC local do Discord (named pipe `discord-ipc-N`) |
-| `src/index.ts` | Lê o `.env`, roda o ciclo de 15s e cuida da reconexão |
-| `scripts/presence.ps1` | Inicia e para em segundo plano, mostra o status e instala ou remove o início com o Windows |
-| `iniciar.cmd`, `parar.cmd` | Atalhos de dois cliques para o script acima |
+| `src/presence.ts` | Pure logic: picks the session, builds the activity and decides whether it changed (this is what the tests cover) |
+| `src/jellyfin.ts` | `GET /Sessions` and the series TMDB id (`GET /Items?ids=`) |
+| `src/tmdb.ts` | TMDB poster, cached |
+| `src/discord.ts` | Discord local IPC client (named pipe `discord-ipc-N`) |
+| `src/index.ts` | Reads `.env`, runs the 15s loop and handles reconnection |
+| `scripts/presence.ps1` | Starts and stops in the background, shows status, installs or removes start with Windows |
+| `start-presence.cmd`, `stop-presence.cmd` | Double-click shortcuts for the script above |
 
-## Licença
+## License
 
 [MIT](LICENSE).

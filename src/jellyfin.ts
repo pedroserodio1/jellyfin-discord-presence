@@ -5,12 +5,12 @@ export function createJellyfin(baseUrl: string, apiKey: string) {
 
   async function get<T>(path: string): Promise<T> {
     const res = await fetch(`${baseUrl}${path}`, {
-      // O OpenAPI do 12.4 só documenta o header Authorization.
+      // The 12.4 OpenAPI only documents the Authorization header.
       headers: { Authorization: `MediaBrowser Token="${apiKey}"` },
       signal: AbortSignal.timeout(5_000),
     });
-    if (res.status === 401) throw new Error("Jellyfin recusou a API key (401)");
-    if (!res.ok) throw new Error(`Jellyfin respondeu ${res.status} em ${path}`);
+    if (res.status === 401) throw new Error("Jellyfin rejected the API key (401)");
+    if (!res.ok) throw new Error(`Jellyfin returned ${res.status} for ${path}`);
     return (await res.json()) as T;
   }
 
@@ -18,8 +18,8 @@ export function createJellyfin(baseUrl: string, apiKey: string) {
     sessions: () => get<Session[]>("/Sessions"),
 
     /**
-     * BaseItemDto não traz os ids da série, então o episódio precisa buscar a série.
-     * Usa a rota de lista: com API key (sem usuário), GET /Items/{id} responde 400 no 12.4.
+     * BaseItemDto has no series provider ids, so an episode has to look up its series.
+     * Uses the list route: with an API key (no user), GET /Items/{id} returns 400 on 12.4.
      */
     async seriesTmdbId(seriesId: string): Promise<string | null> {
       if (!seriesTmdb.has(seriesId)) {

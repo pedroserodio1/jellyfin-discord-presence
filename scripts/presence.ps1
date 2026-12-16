@@ -1,9 +1,9 @@
-﻿# Controla o app em segundo plano (sem janela), com log em logs\presence.log.
-#   presence.ps1 iniciar | parar | status | instalar | remover
-# "instalar" cria uma tarefa agendada que inicia o app quando você entra no Windows.
+﻿# Runs the app in the background (no window), logging to logs\presence.log.
+#   presence.ps1 start | stop | status | install | uninstall
+# "install" creates a scheduled task that starts the app when you sign in to Windows.
 param(
-  [ValidateSet('iniciar', 'parar', 'status', 'instalar', 'remover')]
-  [string]$Acao = 'status'
+  [ValidateSet('start', 'stop', 'status', 'install', 'uninstall')]
+  [string]$Action = 'status'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -13,8 +13,8 @@ $LogDir = Join-Path $Root 'logs'
 $Log = Join-Path $LogDir 'presence.log'
 $TaskName = 'Jellyfin Discord Presence'
 
-# conhost --headless roda o console sem abrir janela; o cmd faz o redirecionamento para o log.
-# ponytail: o log só cresce quando a presença muda (algumas linhas por episódio); sem rotação.
+# conhost --headless runs the console with no window; cmd does the redirection to the log.
+# ponytail: the log only grows when the presence changes (a few lines per episode); no rotation.
 $Node = (Get-Command node).Source
 $ConhostArgs = "--headless cmd.exe /c `"`"$Node`" `"$Entry`" >> `"$Log`" 2>&1`""
 
@@ -27,51 +27,51 @@ function Show-Status {
   $app = Get-App
   if ($app) {
     $p = Get-Process -Id $app[0].ProcessId
-    'Rodando (PID {0}) | RAM {1:N0} MB | CPU usada desde o início: {2:N1}s' -f $p.Id, ($p.WorkingSet64 / 1MB), $p.TotalProcessorTime.TotalSeconds
+    'Running (PID {0}) | RAM {1:N0} MB | CPU used since start: {2:N1}s' -f $p.Id, ($p.WorkingSet64 / 1MB), $p.TotalProcessorTime.TotalSeconds
   } else {
-    'Parado.'
+    'Stopped.'
   }
   $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-  'Inicia com o Windows: ' + $(if ($task) { 'sim' } else { 'não' })
+  'Starts with Windows: ' + $(if ($task) { 'yes' } else { 'no' })
   if (Test-Path $Log) {
-    "`nÚltimas linhas de $Log`:"
+    "`nLast lines of $Log`:"
     Get-Content $Log -Tail 8 -Encoding UTF8
   }
 }
 
-switch ($Acao) {
-  'iniciar' {
-    if (Get-App) { 'Já está rodando.' }
+switch ($Action) {
+  'start' {
+    if (Get-App) { 'Already running.' }
     else {
       New-Item -ItemType Directory -Force $LogDir | Out-Null
       Start-Process conhost.exe -ArgumentList $ConhostArgs -WorkingDirectory $Root -WindowStyle Hidden
       Start-Sleep -Seconds 3
-      if (-not (Get-App)) { throw "Não iniciou. Veja $Log" }
-      'Iniciado em segundo plano.'
+      if (-not (Get-App)) { throw "Did not start. See $Log" }
+      'Started in the background.'
     }
     Show-Status
   }
-  'parar' {
+  'stop' {
     $app = Get-App
-    if ($app) { $app | ForEach-Object { Stop-Process -Id $_.ProcessId }; 'Parado. O Discord limpa a presença sozinho.' }
-    else { 'Não estava rodando.' }
+    if ($app) { $app | ForEach-Object { Stop-Process -Id $_.ProcessId }; 'Stopped. Discord clears the presence by itself.' }
+    else { 'Was not running.' }
   }
   'status' { Show-Status }
-  'instalar' {
+  'install' {
     New-Item -ItemType Directory -Force $LogDir | Out-Null
     $user = "$env:USERDOMAIN\$env:USERNAME"
-    $action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument $ConhostArgs -WorkingDirectory $Root
+    $taskAction = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument $ConhostArgs -WorkingDirectory $Root
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
-    # Sem limite de tempo (o padrão do Windows mata a tarefa depois de 72h) e sem parar na bateria.
+    # No time limit (Windows kills tasks after 72h by default) and keep running on battery.
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries `
       -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
-      -Principal $principal -Description 'Mostra no Discord o que está tocando no Jellyfin.' -Force | Out-Null
-    "Tarefa '$TaskName' criada: o app inicia sozinho quando você entrar no Windows."
+    Register-ScheduledTask -TaskName $TaskName -Action $taskAction -Trigger $trigger -Settings $settings `
+      -Principal $principal -Description 'Shows what is playing on Jellyfin as Discord Rich Presence.' -Force | Out-Null
+    "Task '$TaskName' created: the app starts by itself when you sign in to Windows."
   }
-  'remover' {
+  'uninstall' {
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
-    "Tarefa '$TaskName' removida. O app não inicia mais com o Windows."
+    "Task '$TaskName' removed. The app no longer starts with Windows."
   }
 }

@@ -9,7 +9,7 @@ const ticks = (ms: number) => ms * 10_000;
 const movie: Session = {
   Id: "s-movie",
   UserName: "Alice",
-  NowPlayingItem: { Id: "m1", Type: "Movie", Name: "Duna", ProductionYear: 2021, RunTimeTicks: ticks(155 * MIN) },
+  NowPlayingItem: { Id: "m1", Type: "Movie", Name: "Dune", ProductionYear: 2021, RunTimeTicks: ticks(155 * MIN) },
   PlayState: { PositionTicks: ticks(30 * MIN), IsPaused: false },
 };
 
@@ -31,35 +31,35 @@ const episode: Session = {
 
 // ---------- toActivity ----------
 
-test("filme: título com ano, sem state, progresso pelos timestamps", () => {
-  const a = toActivity(movie, NOW, "https://image.tmdb.org/t/p/w500/duna.jpg");
+test("movie: title with year, no state, progress via timestamps", () => {
+  const a = toActivity(movie, NOW, "https://image.tmdb.org/t/p/w500/dune.jpg");
   assert.deepEqual(a, {
-    details: "Duna (2021)",
+    details: "Dune (2021)",
     state: undefined,
-    largeImage: "https://image.tmdb.org/t/p/w500/duna.jpg",
-    largeText: "Duna (2021)",
+    largeImage: "https://image.tmdb.org/t/p/w500/dune.jpg",
+    largeText: "Dune (2021)",
     smallImage: PLAY_IMAGE,
-    smallText: "Reproduzindo",
+    smallText: "Playing",
     start: NOW - 30 * MIN,
     end: NOW - 30 * MIN + 155 * MIN,
   });
 });
 
-test("episódio: série em details, temporada/episódio e nome em state", () => {
+test("episode: series in details, season/episode and name in state", () => {
   const a = toActivity(episode, NOW);
   assert.equal(a.details, "Breaking Bad");
-  assert.equal(a.state, "T1 · E3 — Pilot");
+  assert.equal(a.state, "S1 · E3 — Pilot");
   assert.equal(a.start, NOW);
   assert.equal(a.end, NOW + 47 * MIN);
 });
 
-test("sem capa usa a imagem padrão", () => {
+test("no cover uses the default image", () => {
   assert.equal(toActivity(movie, NOW).largeImage, DEFAULT_IMAGE);
 });
 
-test("episódio duplo e números ausentes", () => {
+test("double episode and missing numbers", () => {
   const double = { ...episode, NowPlayingItem: { ...episode.NowPlayingItem!, IndexNumberEnd: 4 } };
-  assert.equal(toActivity(double, NOW).state, "T1 · E3-4 — Pilot");
+  assert.equal(toActivity(double, NOW).state, "S1 · E3-4 — Pilot");
 
   const noNumbers = {
     ...episode,
@@ -68,31 +68,31 @@ test("episódio duplo e números ausentes", () => {
   assert.equal(toActivity(noNumbers, NOW).state, "Pilot");
 });
 
-test("pausado: ícone de pausa no canto, sem timestamps, textos iguais", () => {
+test("paused: pause icon in the corner, no timestamps, same texts", () => {
   const pausedMovie = toActivity({ ...movie, PlayState: { PositionTicks: ticks(MIN), IsPaused: true } }, NOW);
   assert.equal(pausedMovie.smallImage, PAUSE_IMAGE);
-  assert.equal(pausedMovie.smallText, "Pausado");
+  assert.equal(pausedMovie.smallText, "Paused");
   assert.equal(pausedMovie.state, undefined);
   assert.equal(pausedMovie.start, undefined);
   assert.equal(pausedMovie.end, undefined);
 
   const pausedEp = toActivity({ ...episode, PlayState: { IsPaused: true } }, NOW);
-  assert.equal(pausedEp.state, "T1 · E3 — Pilot");
+  assert.equal(pausedEp.state, "S1 · E3 — Pilot");
   assert.equal(pausedEp.smallImage, PAUSE_IMAGE);
 });
 
-test("tocando: ícone de play no canto", () => {
+test("playing: play icon in the corner", () => {
   assert.equal(toActivity(movie, NOW).smallImage, PLAY_IMAGE);
-  assert.equal(toActivity(episode, NOW).smallText, "Reproduzindo");
+  assert.equal(toActivity(episode, NOW).smallText, "Playing");
 });
 
-test("sem duração: só start", () => {
+test("no runtime: start only", () => {
   const a = toActivity({ ...movie, NowPlayingItem: { ...movie.NowPlayingItem!, RunTimeTicks: null } }, NOW);
   assert.equal(a.start, NOW - 30 * MIN);
   assert.equal(a.end, undefined);
 });
 
-test("textos respeitam o limite de 2 a 128 caracteres do Discord", () => {
+test("texts respect Discord's 2 to 128 character limit", () => {
   const long = toActivity({ ...movie, NowPlayingItem: { ...movie.NowPlayingItem!, Name: "x".repeat(300) } }, NOW);
   assert.equal(long.details.length, 128);
   const short = toActivity({ ...movie, NowPlayingItem: { ...movie.NowPlayingItem!, Name: "9", ProductionYear: null } }, NOW);
@@ -101,39 +101,39 @@ test("textos respeitam o limite de 2 a 128 caracteres do Discord", () => {
 
 // ---------- pickSession ----------
 
-test("ignora outros usuários, sessões ociosas e mídia que não é vídeo; nome sem diferenciar maiúsculas", () => {
-  const other = { ...movie, Id: "s-other", UserName: "Visita" };
+test("ignores other users, idle sessions and non-video media; user name is case-insensitive", () => {
+  const other = { ...movie, Id: "s-other", UserName: "Guest" };
   const idle: Session = { Id: "s-idle", UserName: "alice" };
   const music: Session = { ...movie, Id: "s-music", NowPlayingItem: { Id: "a1", Type: "Audio", Name: "Song" } };
   assert.equal(pickSession([other, idle, music], "ALICE", new Map(), NOW), undefined);
   assert.equal(pickSession([other, idle, music, movie], "ALICE", new Map(), NOW), movie);
 });
 
-test("mostra a sessão que começou por último", () => {
+test("shows the session that started most recently", () => {
   const starts = new Map<string, number>();
   assert.equal(pickSession([movie], "alice", starts, NOW), movie);
-  // episódio começa depois, em outro aparelho
+  // the episode starts later, on another device
   assert.equal(pickSession([movie, episode], "alice", starts, NOW + 15_000), episode);
-  // continua sendo o episódio nos ciclos seguintes, mesmo com o filme mais ativo
+  // it stays the episode on later cycles, even with the movie more active
   const busyMovie = { ...movie, LastActivityDate: new Date(NOW + 60_000).toISOString() };
   assert.equal(pickSession([busyMovie, episode], "alice", starts, NOW + 30_000), episode);
 });
 
-test("trocar de item na mesma sessão conta como novo início", () => {
+test("changing item in the same session counts as a new start", () => {
   const starts = new Map<string, number>();
   pickSession([movie, episode], "alice", starts, NOW);
   const nextMovie = { ...movie, NowPlayingItem: { ...movie.NowPlayingItem!, Id: "m2" } };
   assert.equal(pickSession([nextMovie, episode], "alice", starts, NOW + 15_000), nextMovie);
 });
 
-test("empate na partida é desfeito pelo LastActivityDate", () => {
+test("a tie on startup is broken by LastActivityDate", () => {
   const older = { ...movie, LastActivityDate: "2026-12-16T19:00:00Z" };
   const newer = { ...episode, LastActivityDate: "2026-12-16T19:59:00Z" };
   assert.equal(pickSession([older, newer], "alice", new Map(), NOW), newer);
   assert.equal(pickSession([newer, older], "alice", new Map(), NOW), newer);
 });
 
-test("esquece sessões que pararam", () => {
+test("forgets sessions that stopped", () => {
   const starts = new Map<string, number>();
   pickSession([movie, episode], "alice", starts, NOW);
   pickSession([episode], "alice", starts, NOW + 15_000);
@@ -144,37 +144,37 @@ test("esquece sessões que pararam", () => {
 
 const base: Activity = toActivity(movie, NOW);
 
-test("mesma atividade no ciclo seguinte não muda", () => {
-  // 15s depois, a posição andou 15s: start/end iguais
+test("same activity on the next cycle does not change", () => {
+  // 15s later the position moved 15s: same start/end
   const later = toActivity({ ...movie, PlayState: { PositionTicks: ticks(30 * MIN + 15_000) } }, NOW + 15_000);
   assert.equal(hasChanged(base, later), false);
 });
 
-test("atraso no relato de posição dentro da tolerância não muda", () => {
-  const stale = toActivity(movie, NOW + 10_000); // posição não andou em 10s
+test("a late position report within the tolerance does not change", () => {
+  const stale = toActivity(movie, NOW + 10_000); // position did not move in 10s
   assert.equal(hasChanged(base, stale), false);
 });
 
-test("seek para frente ou para trás muda", () => {
+test("seeking forward or backward changes", () => {
   const fwd = toActivity({ ...movie, PlayState: { PositionTicks: ticks(40 * MIN) } }, NOW);
   const back = toActivity({ ...movie, PlayState: { PositionTicks: ticks(29 * MIN) } }, NOW);
   assert.equal(hasChanged(base, fwd), true);
   assert.equal(hasChanged(base, back), true);
 });
 
-test("pausar e retomar mudam", () => {
+test("pausing and resuming change", () => {
   const paused = toActivity({ ...movie, PlayState: { PositionTicks: ticks(30 * MIN), IsPaused: true } }, NOW);
   assert.equal(hasChanged(base, paused), true);
   assert.equal(hasChanged(paused, base), true);
   assert.equal(hasChanged(paused, { ...paused }), false);
 });
 
-test("outro título, capa ou episódio muda", () => {
+test("another title, cover or episode changes", () => {
   assert.equal(hasChanged(base, toActivity(episode, NOW)), true);
   assert.equal(hasChanged(base, { ...base, largeImage: "https://image.tmdb.org/x.jpg" }), true);
 });
 
-test("começar e parar de tocar mudam; nada tocando continua igual", () => {
+test("starting and stopping playback change; nothing playing stays the same", () => {
   assert.equal(hasChanged(null, base), true);
   assert.equal(hasChanged(base, null), true);
   assert.equal(hasChanged(null, null), false);

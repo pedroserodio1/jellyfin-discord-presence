@@ -1,5 +1,5 @@
-// Cliente mínimo do IPC local do Discord, sem dependências:
-// named pipe \\?\pipe\discord-ipc-N, frames = opcode (int32 LE) + tamanho (int32 LE) + JSON.
+// Minimal client for Discord's local IPC, no dependencies:
+// named pipe \\?\pipe\discord-ipc-N, frames = opcode (int32 LE) + length (int32 LE) + JSON.
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 import type { Activity } from "./presence.ts";
@@ -10,14 +10,14 @@ const OP_CLOSE = 2;
 const OP_PING = 3;
 const OP_PONG = 4;
 const ACTIVITY_WATCHING = 3;
-const STATUS_DISPLAY_DETAILS = 2; // o status mostra "Assistindo <details>" em vez do nome do app
+const STATUS_DISPLAY_DETAILS = 2; // the status shows "Watching <details>" instead of the app name
 const TIMEOUT_MS = 5_000;
 
 type Message = {
   cmd?: string;
   evt?: string | null;
   nonce?: string;
-  message?: string; // frames CLOSE: { code, message }
+  message?: string; // CLOSE frames: { code, message }
   data?: { code?: number; message?: string };
 };
 type Pending = { resolve: () => void; reject: (e: Error) => void };
@@ -47,7 +47,7 @@ export function createDiscord(clientId: string) {
     for (let i = 0; i < 10 && !socket; i++) {
       socket = await openPipe(`\\\\?\\pipe\\discord-ipc-${i}`).catch(() => null);
     }
-    if (!socket) throw new Error("Discord não está aberto");
+    if (!socket) throw new Error("Discord is not running");
 
     const s = socket;
     let onReady!: Pending;
@@ -65,7 +65,7 @@ export function createDiscord(clientId: string) {
 
         if (op === OP_PING) send(OP_PONG, msg);
         else if (op === OP_CLOSE) {
-          onReady.reject(new Error(`Discord fechou a conexão: ${msg.message ?? JSON.stringify(msg)} (confira o DISCORD_CLIENT_ID)`));
+          onReady.reject(new Error(`Discord closed the connection: ${msg.message ?? JSON.stringify(msg)} (check DISCORD_CLIENT_ID)`));
           s.destroy();
         } else if (op === OP_FRAME && msg.cmd === "DISPATCH" && msg.evt === "READY") {
           ready = true;
@@ -73,30 +73,30 @@ export function createDiscord(clientId: string) {
         } else if (op === OP_FRAME && msg.nonce && pending.has(msg.nonce)) {
           const p = pending.get(msg.nonce)!;
           pending.delete(msg.nonce);
-          if (msg.evt === "ERROR") p.reject(new Error(`Discord recusou: ${msg.data?.message}`));
+          if (msg.evt === "ERROR") p.reject(new Error(`Discord rejected: ${msg.data?.message}`));
           else p.resolve();
         }
       }
     });
-    s.on("error", () => {}); // "close" vem logo em seguida
+    s.on("error", () => {}); // "close" follows right after
     s.on("close", () => {
       if (socket === s) {
         socket = null;
         ready = false;
       }
-      const err = new Error("Discord desconectou");
+      const err = new Error("Discord disconnected");
       onReady.reject(err);
       for (const p of pending.values()) p.reject(err);
       pending.clear();
     });
 
     send(OP_HANDSHAKE, { v: 1, client_id: clientId });
-    await withTimeout(handshake, "handshake com o Discord");
+    await withTimeout(handshake, "Discord handshake");
   }
 
-  /** Mostra a atividade, ou limpa a presença com null. */
+  /** Shows the activity, or clears the presence with null. */
   function setActivity(activity: Activity | null): Promise<void> {
-    if (!socket || !ready) return Promise.reject(new Error("Discord não conectado"));
+    if (!socket || !ready) return Promise.reject(new Error("Discord not connected"));
     const nonce = randomUUID();
     const done = new Promise<void>((resolve, reject) => pending.set(nonce, { resolve, reject }));
     send(OP_FRAME, { cmd: "SET_ACTIVITY", nonce, args: { pid: process.pid, ...(activity && { activity: toPayload(activity) }) } });
@@ -138,7 +138,7 @@ function toPayload(a: Activity) {
 function withTimeout<T>(p: Promise<T>, what: string): Promise<T> {
   let timer: NodeJS.Timeout;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`Tempo esgotado: ${what}`)), TIMEOUT_MS);
+    timer = setTimeout(() => reject(new Error(`Timed out: ${what}`)), TIMEOUT_MS);
   });
   return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 }

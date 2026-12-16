@@ -1,7 +1,7 @@
-// Lógica pura: escolher a sessão, montar a atividade e decidir se ela mudou.
-// Nada aqui faz I/O, por isso é o que os testes cobrem.
+// Pure logic: pick the session, build the activity and decide whether it changed.
+// Nothing here does I/O, which is why the tests cover it.
 
-/** Subconjunto de BaseItemDto (Jellyfin 12.4) que o app usa. */
+/** Subset of BaseItemDto (Jellyfin 12.4) used by the app. */
 export interface Item {
   Id: string;
   Type: string;
@@ -16,7 +16,7 @@ export interface Item {
   ProviderIds?: Record<string, string | null> | null;
 }
 
-/** Subconjunto de SessionInfoDto (Jellyfin 12.4) que o app usa. */
+/** Subset of SessionInfoDto (Jellyfin 12.4) used by the app. */
 export interface Session {
   Id?: string | null;
   UserName?: string | null;
@@ -25,7 +25,7 @@ export interface Session {
   PlayState?: { PositionTicks?: number | null; IsPaused?: boolean } | null;
 }
 
-/** O que será mostrado no Discord. Timestamps em ms. */
+/** What is shown on Discord. Timestamps in ms. */
 export interface Activity {
   details: string;
   state?: string;
@@ -37,18 +37,18 @@ export interface Activity {
   end?: number;
 }
 
-export const DEFAULT_IMAGE = "jellyfin"; // assets enviados no app do Discord
-export const PLAY_IMAGE = "play"; // ícones pequenos no canto da capa (assets/)
+export const DEFAULT_IMAGE = "jellyfin"; // assets uploaded to the Discord application
+export const PLAY_IMAGE = "play"; // small icons in the corner of the poster (assets/)
 export const PAUSE_IMAGE = "pause";
-export const SEEK_TOLERANCE_MS = 15_000; // o Jellyfin só atualiza a posição a cada ~10s
+export const SEEK_TOLERANCE_MS = 15_000; // Jellyfin only updates the position every ~10s
 const TICKS_PER_MS = 10_000;
 const VIDEO_TYPES = new Set(["Movie", "Episode"]);
 
 /**
- * Escolhe a sessão do usuário que começou a tocar por último.
- * A API não informa quando a reprodução começou, então `starts` guarda quando o app
- * viu cada par sessão+item pela primeira vez (e é atualizado aqui). Empate, como na
- * partida do app, é desfeito pelo LastActivityDate mais recente.
+ * Picks the user's session that started playing most recently.
+ * The API does not say when playback started, so `starts` records when the app first
+ * saw each session+item pair (and is updated here). Ties, as on app startup, go to
+ * the most recent LastActivityDate.
  */
 export function pickSession(
   sessions: Session[],
@@ -70,7 +70,7 @@ export function pickSession(
   return playing.sort((a, b) => starts.get(key(b))! - starts.get(key(a))! || activity(b) - activity(a))[0];
 }
 
-/** Monta a atividade "Assistindo" para um filme ou episódio. */
+/** Builds the "Watching" activity for a movie or episode. */
 export function toActivity(session: Session, now: number, cover?: string): Activity {
   const item = session.NowPlayingItem!;
   const paused = session.PlayState?.IsPaused ?? false;
@@ -78,10 +78,10 @@ export function toActivity(session: Session, now: number, cover?: string): Activ
   let details: string;
   let state: string | undefined;
   if (item.Type === "Episode") {
-    details = item.SeriesName || item.Name || "Episódio";
+    details = item.SeriesName || item.Name || "Episode";
     state = [episodeCode(item), item.Name].filter(Boolean).join(" — ") || undefined;
   } else {
-    details = item.ProductionYear ? `${item.Name} (${item.ProductionYear})` : item.Name || "Filme";
+    details = item.ProductionYear ? `${item.Name} (${item.ProductionYear})` : item.Name || "Movie";
   }
   const activity: Activity = {
     details: clip(details),
@@ -89,7 +89,7 @@ export function toActivity(session: Session, now: number, cover?: string): Activ
     largeImage: cover ?? DEFAULT_IMAGE,
     largeText: clip(details),
     smallImage: paused ? PAUSE_IMAGE : PLAY_IMAGE,
-    smallText: paused ? "Pausado" : "Reproduzindo",
+    smallText: paused ? "Paused" : "Playing",
   };
 
   if (!paused) {
@@ -99,7 +99,7 @@ export function toActivity(session: Session, now: number, cover?: string): Activ
   return activity;
 }
 
-/** True se vale a pena mandar `next` ao Discord, dado o último enviado. */
+/** True if `next` is worth sending to Discord, given the last one sent. */
 export function hasChanged(prev: Activity | null, next: Activity | null): boolean {
   if (!prev || !next) return prev !== next;
   if (
@@ -126,12 +126,12 @@ function episodeCode(item: Item): string {
       : item.IndexNumberEnd && item.IndexNumberEnd !== item.IndexNumber
         ? `E${item.IndexNumber}-${item.IndexNumberEnd}`
         : `E${item.IndexNumber}`;
-  const season = item.ParentIndexNumber == null ? "" : `T${item.ParentIndexNumber}`;
+  const season = item.ParentIndexNumber == null ? "" : `S${item.ParentIndexNumber}`;
   return [season, ep].filter(Boolean).join(" · ");
 }
 
-/** O Discord aceita de 2 a 128 caracteres em details/state. */
+/** Discord accepts 2 to 128 characters in details/state. */
 function clip(text: string): string {
   const t = text.length > 128 ? `${text.slice(0, 127)}…` : text;
-  return t.length < 2 ? `${t}⠀` : t; // caractere em branco que o Discord não descarta
+  return t.length < 2 ? `${t}⠀` : t; // blank character that Discord does not trim
 }

@@ -7,15 +7,15 @@ import { tmdbPoster } from "./tmdb.ts";
 const POLL_MS = 15_000;
 
 try {
-  process.loadEnvFile(new URL("../.env", import.meta.url)); // independe da pasta de onde foi chamado
+  process.loadEnvFile(new URL("../.env", import.meta.url)); // works from any working directory
 } catch {
-  // sem .env: usa as variáveis já definidas no ambiente
+  // no .env: use the variables already set in the environment
 }
 
 function env(name: string, required = true): string {
   const value = process.env[name]?.trim() ?? "";
   if (!value && required) {
-    console.error(`Faltou ${name} no .env (copie o .env.example e veja o README).`);
+    console.error(`Missing ${name} in .env (copy .env.example and see the README).`);
     process.exit(1);
   }
   return value;
@@ -32,19 +32,19 @@ const config = {
 const jellyfin = createJellyfin(config.jellyfinUrl, config.jellyfinApiKey);
 const discord = createDiscord(config.discordClientId);
 const starts = new Map<string, number>();
-let sent: Activity | null | undefined; // undefined = nada enviado nesta conexão com o Discord
+let sent: Activity | null | undefined; // undefined = nothing sent on this Discord connection yet
 
 const lastReport = new Map<string, string>();
-/** Loga só quando a mensagem de um assunto muda, para não repetir a cada ciclo. */
+/** Logs only when a topic's message changes, so it does not repeat every cycle. */
 function report(topic: string, message: string) {
   if (lastReport.get(topic) === message) return;
   lastReport.set(topic, message);
   log(`[${topic}] ${message}`);
 }
 
-/** Com data, porque em segundo plano tudo vai para logs/presence.log. */
+/** With the date, because in the background everything goes to logs/presence.log. */
 function log(message: string) {
-  console.log(`${new Date().toLocaleString("pt-BR")} ${message}`);
+  console.log(`${new Date().toLocaleString("sv-SE")} ${message}`);
 }
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -55,10 +55,10 @@ async function cover(item: Item): Promise<string | undefined> {
     const isEpisode = item.Type === "Episode";
     const id = isEpisode ? item.SeriesId && (await jellyfin.seriesTmdbId(item.SeriesId)) : item.ProviderIds?.Tmdb;
     const url = id ? await tmdbPoster(isEpisode ? "tv" : "movie", id, config.tmdbToken) : null;
-    report("capa", url ? "ok" : `sem pôster no TMDB para "${item.SeriesName ?? item.Name}", usando a padrão`);
+    report("cover", url ? "ok" : `no TMDB poster for "${item.SeriesName ?? item.Name}", using the default image`);
     return url ?? undefined;
   } catch (e) {
-    report("capa", `${errorMessage(e)}; usando a imagem padrão`);
+    report("cover", `${errorMessage(e)}; using the default image`);
     return undefined;
   }
 }
@@ -69,30 +69,30 @@ async function tick() {
     const now = Date.now();
     const session = pickSession(await jellyfin.sessions(), config.jellyfinUser, starts, now);
     if (session) next = toActivity(session, now, await cover(session.NowPlayingItem!));
-    report("jellyfin", "conectado");
+    report("jellyfin", "connected");
   } catch (e) {
-    report("jellyfin", `${errorMessage(e)}; tentando de novo a cada ${POLL_MS / 1000}s`);
+    report("jellyfin", `${errorMessage(e)}; retrying every ${POLL_MS / 1000}s`);
   }
 
   try {
     if (!discord.connected) {
       await discord.connect();
       sent = undefined;
-      report("discord", "conectado");
+      report("discord", "connected");
     }
-    // No máximo um SET_ACTIVITY por ciclo, e só quando algo mudou: bem abaixo do rate limit.
+    // At most one SET_ACTIVITY per cycle, and only when something changed: well below the rate limit.
     if (sent === undefined || hasChanged(sent, next)) {
       await discord.setActivity(next);
       sent = next;
-      report("presença", next ? [next.details, next.state, next.smallText].filter(Boolean).join(" — ") : "limpa");
+      report("presence", next ? [next.details, next.state, next.smallText].filter(Boolean).join(" — ") : "cleared");
     }
   } catch (e) {
     discord.close();
-    report("discord", `${errorMessage(e)}; tentando de novo a cada ${POLL_MS / 1000}s`);
+    report("discord", `${errorMessage(e)}; retrying every ${POLL_MS / 1000}s`);
   }
 }
 
-log(`Monitorando o usuário "${config.jellyfinUser}" em ${config.jellyfinUrl}. Ctrl+C para sair.`);
+log(`Watching user "${config.jellyfinUser}" on ${config.jellyfinUrl}. Ctrl+C to quit.`);
 for (;;) {
   await tick();
   await sleep(POLL_MS);
