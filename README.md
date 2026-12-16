@@ -124,7 +124,8 @@ npm run typecheck
 | `fetch failed` / tempo esgotado no Jellyfin | O container está de pé? Teste http://localhost:8096 no navegador. |
 | `Discord não está aberto` | Abra o Discord desktop. O app conecta sozinho. |
 | `Invalid Client ID` | O `DISCORD_CLIENT_ID` deve ser o **Application ID**, só números. |
-| Presença não aparece para os amigos | Ligue "Compartilhar minha atividade" (passo 1.5). |
+| Presença não aparece para os amigos | Ligue "Compartilhar minha atividade" (passo 1.6). |
+| Pausado, mas sem ícone no canto | Envie o asset `pause` (passo 1.5) e espere alguns minutos. |
 | Aparece a imagem padrão em vez da capa | Confira o `TMDB_TOKEN` (precisa ser o Read Access Token) e os metadados do item. |
 | Imagem padrão em branco | O asset precisa se chamar `jellyfin`. Espere alguns minutos depois de salvar. |
 
