@@ -1,6 +1,14 @@
-# jellyfin-discord-presence
+# Jellyfin Discord Rich Presence
 
-Mostra no seu perfil do Discord o que você está assistindo no Jellyfin, seja no PC ou na TV.
+![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Jellyfin](https://img.shields.io/badge/Jellyfin-00A4DC?logo=jellyfin&logoColor=white)
+![Discord](https://img.shields.io/badge/Discord_Rich_Presence-5865F2?logo=discord&logoColor=white)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
+Mostra no seu perfil do Discord o que você está assistindo no Jellyfin (filmes, séries e animes), seja no PC ou na TV.
+
+> **English:** Discord Rich Presence for Jellyfin. Shows the movie, series or anime you are watching as a "Watching" activity, with the TMDB poster, a progress bar and a play/pause icon. It runs as a small Node.js + TypeScript app on Windows next to your Jellyfin server (Docker or not), polls `GET /Sessions` and talks to the Discord desktop app over local IPC: no bot, no user token, no Jellyfin plugin. Setup steps below are in Portuguese, but the `.env.example` is self-explanatory.
 
 ```
 Assistindo Breaking Bad
@@ -184,3 +192,7 @@ npm run typecheck
 | `src/index.ts` | Lê o `.env`, roda o ciclo de 15s e cuida da reconexão |
 | `scripts/presence.ps1` | Inicia e para em segundo plano, mostra o status e instala ou remove o início com o Windows |
 | `iniciar.cmd`, `parar.cmd` | Atalhos de dois cliques para o script acima |
+
+## Licença
+
+[MIT](LICENSE).

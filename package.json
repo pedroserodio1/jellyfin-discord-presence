@@ -2,7 +2,13 @@
   "name": "jellyfin-discord-presence",
   "version": "1.0.0",
   "private": true,
-  "description": "Mostra no Discord (Rich Presence) o que está tocando no Jellyfin.",
+  "description": "Discord Rich Presence for Jellyfin: movies, series and anime with TMDB posters, progress bar and play/pause icon.",
+  "keywords": ["jellyfin", "discord", "rich-presence", "discord-rpc", "discord-ipc", "tmdb", "anime"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pedroserodio1/jellyfin-discord-presence.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
