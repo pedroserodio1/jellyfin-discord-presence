@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_IMAGE, hasChanged, pickSession, toActivity, type Activity, type Session } from "../src/presence.ts";
+import { DEFAULT_IMAGE, PAUSE_IMAGE, hasChanged, pickSession, toActivity, type Activity, type Session } from "../src/presence.ts";
 
 const NOW = Date.parse("2026-12-16T20:00:00Z");
 const MIN = 60_000;
@@ -66,14 +66,22 @@ test("episódio duplo e números ausentes", () => {
   assert.equal(toActivity(noNumbers, NOW).state, "Pilot");
 });
 
-test("pausado: sem timestamps e com 'Pausado' no state", () => {
+test("pausado: ícone de pausa no canto, sem timestamps, textos iguais", () => {
   const pausedMovie = toActivity({ ...movie, PlayState: { PositionTicks: ticks(MIN), IsPaused: true } }, NOW);
-  assert.equal(pausedMovie.state, "Pausado");
+  assert.equal(pausedMovie.smallImage, PAUSE_IMAGE);
+  assert.equal(pausedMovie.smallText, "Pausado");
+  assert.equal(pausedMovie.state, undefined);
   assert.equal(pausedMovie.start, undefined);
   assert.equal(pausedMovie.end, undefined);
 
   const pausedEp = toActivity({ ...episode, PlayState: { IsPaused: true } }, NOW);
-  assert.equal(pausedEp.state, "Pausado · T1 · E3 — Pilot");
+  assert.equal(pausedEp.state, "T1 · E3 — Pilot");
+  assert.equal(pausedEp.smallImage, PAUSE_IMAGE);
+});
+
+test("tocando: sem ícone pequeno", () => {
+  assert.equal(toActivity(movie, NOW).smallImage, undefined);
+  assert.equal(toActivity(episode, NOW).smallImage, undefined);
 });
 
 test("sem duração: só start", () => {

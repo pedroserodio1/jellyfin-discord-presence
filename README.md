@@ -9,7 +9,7 @@ T1 · E3 — Pilot
 ```
 
 - Funciona com filmes e episódios. Mostra título, temporada/episódio e a barra de progresso, sempre como atividade **Assistindo**.
-- Ao pausar, aparece "Pausado" e a barra some. Quando a reprodução para, a presença é limpa.
+- Ao pausar, um ícone de pausa aparece no canto da capa e a barra some. Quando a reprodução para, a presença é limpa.
 - O Discord só é atualizado quando algo muda: título, pausa, seek ou capa. O app manda no máximo uma atualização a cada 15s.
 - A capa é o pôster do TMDB (para séries, o pôster da série). Se não houver pôster, usa a imagem padrão.
 - Se houver mais de uma sessão sua tocando, mostra a que começou por último.
@@ -41,7 +41,8 @@ O nome da aplicação é o que aparece no seu perfil, então escolha bem.
    - Use uma imagem quadrada de pelo menos 512×512 (por exemplo, o logo do Jellyfin).
    - Dê a ela o nome **`jellyfin`**, exatamente assim, em minúsculas. É o nome que o app procura.
    - Clique em **Save Changes**. O Discord pode levar alguns minutos para começar a mostrar a imagem.
-5. No **Discord desktop**, abra **Configurações de usuário → Privacidade de atividades** e ligue **Compartilhar minha atividade** (o nome exato pode variar um pouco com a versão). Sem isso, ninguém vê a presença.
+5. **Ícone de pausa:** na mesma tela, envie um ícone de pausa (⏸) quadrado e dê a ele o nome **`pause`**. Ele aparece pequeno, no canto inferior direito da capa, enquanto o vídeo está pausado. Fica melhor um ícone simples, com fundo, porque o Discord o mostra num círculo pequeno.
+6. No **Discord desktop**, abra **Configurações de usuário → Privacidade de atividades** e ligue **Compartilhar minha atividade** (o nome exato pode variar um pouco com a versão). Sem isso, ninguém vê a presença.
 
 Não precisa de bot, de OAuth2 nem de "Client Secret".
 
@@ -99,7 +100,7 @@ Monitorando o usuário "alice" em http://localhost:8096. Ctrl+C para sair.
 20:01:15 [capa] ok
 20:01:15 [discord] conectado
 20:01:15 [presença] Breaking Bad — T1 · E3 — Pilot
-20:09:45 [presença] Breaking Bad — Pausado · T1 · E3 — Pilot
+20:09:45 [presença] Breaking Bad — T1 · E3 — Pilot — Pausado
 ```
 
 Ao fechar com Ctrl+C, o Discord limpa a presença sozinho.

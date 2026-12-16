@@ -79,7 +79,7 @@ async function tick() {
     if (sent === undefined || hasChanged(sent, next)) {
       await discord.setActivity(next);
       sent = next;
-      report("presença", next ? [next.details, next.state].filter(Boolean).join(" — ") : "limpa");
+      report("presença", next ? [next.details, next.state, next.smallText].filter(Boolean).join(" — ") : "limpa");
     }
   } catch (e) {
     discord.close();

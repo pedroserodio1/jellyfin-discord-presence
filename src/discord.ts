@@ -126,7 +126,11 @@ function toPayload(a: Activity) {
     details: a.details,
     ...(a.state && { state: a.state }),
     ...(a.start !== undefined && { timestamps: { start: a.start, ...(a.end !== undefined && { end: a.end }) } }),
-    assets: { large_image: a.largeImage, large_text: a.largeText },
+    assets: {
+      large_image: a.largeImage,
+      large_text: a.largeText,
+      ...(a.smallImage && { small_image: a.smallImage, small_text: a.smallText }),
+    },
     instance: false,
   };
 }

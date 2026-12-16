@@ -31,11 +31,14 @@ export interface Activity {
   state?: string;
   largeImage: string;
   largeText: string;
+  smallImage?: string;
+  smallText?: string;
   start?: number;
   end?: number;
 }
 
-export const DEFAULT_IMAGE = "jellyfin"; // asset enviado no app do Discord
+export const DEFAULT_IMAGE = "jellyfin"; // assets enviados no app do Discord
+export const PAUSE_IMAGE = "pause"; // ícone pequeno no canto da capa
 export const SEEK_TOLERANCE_MS = 15_000; // o Jellyfin só atualiza a posição a cada ~10s
 const TICKS_PER_MS = 10_000;
 const VIDEO_TYPES = new Set(["Movie", "Episode"]);
@@ -79,8 +82,6 @@ export function toActivity(session: Session, now: number, cover?: string): Activ
   } else {
     details = item.ProductionYear ? `${item.Name} (${item.ProductionYear})` : item.Name || "Filme";
   }
-  if (paused) state = state ? `Pausado · ${state}` : "Pausado";
-
   const activity: Activity = {
     details: clip(details),
     state: state && clip(state),
@@ -88,7 +89,10 @@ export function toActivity(session: Session, now: number, cover?: string): Activ
     largeText: clip(details),
   };
 
-  if (!paused) {
+  if (paused) {
+    activity.smallImage = PAUSE_IMAGE;
+    activity.smallText = "Pausado";
+  } else {
     activity.start = Math.round(now - (session.PlayState?.PositionTicks ?? 0) / TICKS_PER_MS);
     if (item.RunTimeTicks) activity.end = Math.round(activity.start + item.RunTimeTicks / TICKS_PER_MS);
   }
@@ -102,7 +106,8 @@ export function hasChanged(prev: Activity | null, next: Activity | null): boolea
     prev.details !== next.details ||
     prev.state !== next.state ||
     prev.largeImage !== next.largeImage ||
-    prev.largeText !== next.largeText
+    prev.largeText !== next.largeText ||
+    prev.smallImage !== next.smallImage
   ) {
     return true;
   }
