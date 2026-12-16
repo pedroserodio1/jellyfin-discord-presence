@@ -7,7 +7,7 @@ import { tmdbPoster } from "./tmdb.ts";
 const POLL_MS = 15_000;
 
 try {
-  process.loadEnvFile();
+  process.loadEnvFile(new URL("../.env", import.meta.url)); // independe da pasta de onde foi chamado
 } catch {
   // sem .env: usa as variáveis já definidas no ambiente
 }
@@ -39,7 +39,12 @@ const lastReport = new Map<string, string>();
 function report(topic: string, message: string) {
   if (lastReport.get(topic) === message) return;
   lastReport.set(topic, message);
-  console.log(`${new Date().toLocaleTimeString("pt-BR")} [${topic}] ${message}`);
+  log(`[${topic}] ${message}`);
+}
+
+/** Com data, porque em segundo plano tudo vai para logs/presence.log. */
+function log(message: string) {
+  console.log(`${new Date().toLocaleString("pt-BR")} ${message}`);
 }
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -87,7 +92,7 @@ async function tick() {
   }
 }
 
-console.log(`Monitorando o usuário "${config.jellyfinUser}" em ${config.jellyfinUrl}. Ctrl+C para sair.`);
+log(`Monitorando o usuário "${config.jellyfinUser}" em ${config.jellyfinUrl}. Ctrl+C para sair.`);
 for (;;) {
   await tick();
   await sleep(POLL_MS);

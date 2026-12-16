@@ -92,22 +92,62 @@ Precisa do **Node.js 24** ou mais novo. O TypeScript roda direto, sem build.
 npm install
 ```
 
+### Em segundo plano (o jeito normal)
+
+Dê dois cliques nos atalhos da pasta do projeto:
+
+| Atalho | O que faz |
+| --- | --- |
+| `iniciar.cmd` | Inicia sem janela. Se já estiver rodando, só mostra o status e as últimas linhas do log. |
+| `parar.cmd` | Para o app. O Discord limpa a presença sozinho. |
+
+O log fica em `logs\presence.log`. Ele só ganha linha quando algo muda:
+
+```
+16/12/2026, 20:01:15 [jellyfin] conectado
+16/12/2026, 20:01:15 [capa] ok
+16/12/2026, 20:01:15 [discord] conectado
+16/12/2026, 20:01:15 [presença] Breaking Bad — T1 · E3 — Pilot — Reproduzindo
+16/12/2026, 20:09:45 [presença] Breaking Bad — T1 · E3 — Pilot — Pausado
+```
+
+Para acompanhar o log ao vivo:
+
+```powershell
+Get-Content .\logs\presence.log -Tail 20 -Wait -Encoding UTF8
+```
+
+### Iniciar com o Windows
+
+O comando abaixo cria a tarefa agendada **Jellyfin Discord Presence**. Ela inicia o app sem janela quando você entra no Windows. Não precisa de administrador.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\presence.ps1 instalar
+```
+
+Para desfazer:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\presence.ps1 remover
+```
+
+O mesmo script também aceita `iniciar`, `parar` e `status`. O `status` mostra o PID, a RAM, se a tarefa está instalada e as últimas linhas do log.
+
+Se você trocar a versão do Node (pelo nvm, por exemplo), rode `instalar` de novo, porque a tarefa guarda o caminho do `node.exe`.
+
+### Consumo
+
+Medido aqui:
+- **CPU:** praticamente zero. Foram 0,6s de processamento em 7 minutos, já que o app só faz uma requisição local a cada 15s.
+- **RAM:** cerca de **80 MB**. Quase tudo é o próprio Node: um script vazio já usa ~56 MB, o TypeScript nativo soma ~10 MB e o app, ~13 MB.
+
+### No terminal (para depurar)
+
 ```powershell
 npm start
 ```
 
-A saída fica assim e só registra quando algo muda:
-
-```
-Monitorando o usuário "alice" em http://localhost:8096. Ctrl+C para sair.
-20:01:15 [jellyfin] conectado
-20:01:15 [capa] ok
-20:01:15 [discord] conectado
-20:01:15 [presença] Breaking Bad — T1 · E3 — Pilot — Reproduzindo
-20:09:45 [presença] Breaking Bad — T1 · E3 — Pilot — Pausado
-```
-
-Ao fechar com Ctrl+C, o Discord limpa a presença sozinho.
+Mostra o mesmo log na tela. Ao fechar com Ctrl+C, o Discord limpa a presença sozinho. Não rode junto com a versão em segundo plano, senão ficam duas instâncias disputando a presença.
 
 Testes e checagem de tipos:
 
@@ -142,3 +182,5 @@ npm run typecheck
 | `src/tmdb.ts` | Pôster no TMDB, com cache |
 | `src/discord.ts` | Cliente do IPC local do Discord (named pipe `discord-ipc-N`) |
 | `src/index.ts` | Lê o `.env`, roda o ciclo de 15s e cuida da reconexão |
+| `scripts/presence.ps1` | Inicia e para em segundo plano, mostra o status e instala ou remove o início com o Windows |
+| `iniciar.cmd`, `parar.cmd` | Atalhos de dois cliques para o script acima |
