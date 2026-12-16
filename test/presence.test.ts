@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_IMAGE, PAUSE_IMAGE, hasChanged, pickSession, toActivity, type Activity, type Session } from "../src/presence.ts";
+import { DEFAULT_IMAGE, PAUSE_IMAGE, PLAY_IMAGE, hasChanged, pickSession, toActivity, type Activity, type Session } from "../src/presence.ts";
 
 const NOW = Date.parse("2026-12-16T20:00:00Z");
 const MIN = 60_000;
@@ -38,6 +38,8 @@ test("filme: título com ano, sem state, progresso pelos timestamps", () => {
     state: undefined,
     largeImage: "https://image.tmdb.org/t/p/w500/duna.jpg",
     largeText: "Duna (2021)",
+    smallImage: PLAY_IMAGE,
+    smallText: "Reproduzindo",
     start: NOW - 30 * MIN,
     end: NOW - 30 * MIN + 155 * MIN,
   });
@@ -79,9 +81,9 @@ test("pausado: ícone de pausa no canto, sem timestamps, textos iguais", () => {
   assert.equal(pausedEp.smallImage, PAUSE_IMAGE);
 });
 
-test("tocando: sem ícone pequeno", () => {
-  assert.equal(toActivity(movie, NOW).smallImage, undefined);
-  assert.equal(toActivity(episode, NOW).smallImage, undefined);
+test("tocando: ícone de play no canto", () => {
+  assert.equal(toActivity(movie, NOW).smallImage, PLAY_IMAGE);
+  assert.equal(toActivity(episode, NOW).smallText, "Reproduzindo");
 });
 
 test("sem duração: só start", () => {

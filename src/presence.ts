@@ -38,7 +38,8 @@ export interface Activity {
 }
 
 export const DEFAULT_IMAGE = "jellyfin"; // assets enviados no app do Discord
-export const PAUSE_IMAGE = "pause"; // ícone pequeno no canto da capa
+export const PLAY_IMAGE = "play"; // ícones pequenos no canto da capa (assets/)
+export const PAUSE_IMAGE = "pause";
 export const SEEK_TOLERANCE_MS = 15_000; // o Jellyfin só atualiza a posição a cada ~10s
 const TICKS_PER_MS = 10_000;
 const VIDEO_TYPES = new Set(["Movie", "Episode"]);
@@ -87,12 +88,11 @@ export function toActivity(session: Session, now: number, cover?: string): Activ
     state: state && clip(state),
     largeImage: cover ?? DEFAULT_IMAGE,
     largeText: clip(details),
+    smallImage: paused ? PAUSE_IMAGE : PLAY_IMAGE,
+    smallText: paused ? "Pausado" : "Reproduzindo",
   };
 
-  if (paused) {
-    activity.smallImage = PAUSE_IMAGE;
-    activity.smallText = "Pausado";
-  } else {
+  if (!paused) {
     activity.start = Math.round(now - (session.PlayState?.PositionTicks ?? 0) / TICKS_PER_MS);
     if (item.RunTimeTicks) activity.end = Math.round(activity.start + item.RunTimeTicks / TICKS_PER_MS);
   }

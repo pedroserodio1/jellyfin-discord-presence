@@ -9,7 +9,7 @@ T1 · E3 — Pilot
 ```
 
 - Funciona com filmes e episódios. Mostra título, temporada/episódio e a barra de progresso, sempre como atividade **Assistindo**.
-- Ao pausar, um ícone de pausa aparece no canto da capa e a barra some. Quando a reprodução para, a presença é limpa.
+- Um ícone pequeno no canto da capa mostra play ou pausa. Na pausa, a barra some. Quando a reprodução para, a presença é limpa.
 - O Discord só é atualizado quando algo muda: título, pausa, seek ou capa. O app manda no máximo uma atualização a cada 15s.
 - A capa é o pôster do TMDB (para séries, o pôster da série). Se não houver pôster, usa a imagem padrão.
 - Se houver mais de uma sessão sua tocando, mostra a que começou por último.
@@ -41,7 +41,11 @@ O nome da aplicação é o que aparece no seu perfil, então escolha bem.
    - Use uma imagem quadrada de pelo menos 512×512 (por exemplo, o logo do Jellyfin).
    - Dê a ela o nome **`jellyfin`**, exatamente assim, em minúsculas. É o nome que o app procura.
    - Clique em **Save Changes**. O Discord pode levar alguns minutos para começar a mostrar a imagem.
-5. **Ícone de pausa:** na mesma tela, envie um ícone de pausa (⏸) quadrado e dê a ele o nome **`pause`**. Ele aparece pequeno, no canto inferior direito da capa, enquanto o vídeo está pausado. Fica melhor um ícone simples, com fundo, porque o Discord o mostra num círculo pequeno.
+5. **Ícones de play e pausa:** na mesma tela, envie os dois arquivos da pasta [`assets/`](assets) deste projeto, com estes nomes:
+   - [`assets/play.png`](assets/play.png) com o nome **`play`**;
+   - [`assets/pause.png`](assets/pause.png) com o nome **`pause`**.
+
+   Eles aparecem pequenos, no canto inferior direito da capa: play enquanto toca, pausa quando está pausado.
 6. No **Discord desktop**, abra **Configurações de usuário → Privacidade de atividades** e ligue **Compartilhar minha atividade** (o nome exato pode variar um pouco com a versão). Sem isso, ninguém vê a presença.
 
 Não precisa de bot, de OAuth2 nem de "Client Secret".
@@ -99,7 +103,7 @@ Monitorando o usuário "alice" em http://localhost:8096. Ctrl+C para sair.
 20:01:15 [jellyfin] conectado
 20:01:15 [capa] ok
 20:01:15 [discord] conectado
-20:01:15 [presença] Breaking Bad — T1 · E3 — Pilot
+20:01:15 [presença] Breaking Bad — T1 · E3 — Pilot — Reproduzindo
 20:09:45 [presença] Breaking Bad — T1 · E3 — Pilot — Pausado
 ```
 
@@ -125,7 +129,7 @@ npm run typecheck
 | `Discord não está aberto` | Abra o Discord desktop. O app conecta sozinho. |
 | `Invalid Client ID` | O `DISCORD_CLIENT_ID` deve ser o **Application ID**, só números. |
 | Presença não aparece para os amigos | Ligue "Compartilhar minha atividade" (passo 1.6). |
-| Pausado, mas sem ícone no canto | Envie o asset `pause` (passo 1.5) e espere alguns minutos. |
+| Sem ícone de play/pausa no canto | Envie `play` e `pause` da pasta `assets/` (passo 1.5) e espere alguns minutos. |
 | Aparece a imagem padrão em vez da capa | Confira o `TMDB_TOKEN` (precisa ser o Read Access Token) e os metadados do item. |
 | Imagem padrão em branco | O asset precisa se chamar `jellyfin`. Espere alguns minutos depois de salvar. |
 
