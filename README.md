@@ -8,11 +8,7 @@
 
 Shows what you are watching on Jellyfin (movies, series and anime) on your Discord profile, whether you watch on your PC or on your TV.
 
-```
-Watching Breaking Bad
-S1 · E3 — Pilot
-[poster]  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ 12:04 / 47:00
-```
+![Discord profile showing "Watching Jellyfin" with the series poster, episode, progress bar and play icon](docs/presence.png)
 
 - Works with movies and episodes. Shows the title, season/episode and a progress bar, always as a **Watching** activity.
 - A small icon in the corner of the poster shows play or pause. While paused, the progress bar is hidden. When playback stops, the presence is cleared.
