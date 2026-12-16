@@ -92,11 +92,19 @@ Covers depend on Jellyfin having TMDB ids on the items. The **TheMovieDb** metad
 
 ## Running
 
-Requires **Node.js 24** or newer. TypeScript runs directly, with no build step.
+Requires **Node.js 24** or newer. TypeScript runs directly, with no build step. Check with `node --version`; if it is missing or older, install it and open a new terminal:
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+```
+
+Then, in the project folder:
 
 ```powershell
 npm install
 ```
+
+`start-presence.cmd` also checks the Node version and tells you what to do if it is missing.
 
 ### In the background (the normal way)
 
@@ -169,6 +177,7 @@ npm run typecheck
 
 | Message | What to do |
 | --- | --- |
+| `Node.js 24 or newer is required` | Run `winget install OpenJS.NodeJS.LTS`, then open a new terminal. |
 | `Missing X in .env` | Copy `.env.example` to `.env` and fill it in. |
 | `Jellyfin rejected the API key (401)` | Check the key under Dashboard → API Keys. |
 | `fetch failed` / timeout on Jellyfin | Is the server up? Open `JELLYFIN_URL` in the browser. |

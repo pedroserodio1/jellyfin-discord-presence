@@ -13,10 +13,21 @@ $LogDir = Join-Path $Root 'logs'
 $Log = Join-Path $LogDir 'presence.log'
 $TaskName = 'Jellyfin Discord Presence'
 
-# conhost --headless runs the console with no window; cmd does the redirection to the log.
-# ponytail: the log only grows when the presence changes (a few lines per episode); no rotation.
-$Node = (Get-Command node).Source
-$ConhostArgs = "--headless cmd.exe /c `"`"$Node`" `"$Entry`" >> `"$Log`" 2>&1`""
+function Get-ConhostArgs {
+  # Node 24+ runs the TypeScript directly; anything older cannot even parse src/index.ts.
+  $node = Get-Command node -ErrorAction SilentlyContinue
+  $version = if ($node) { & $node.Source --version } else { '' }
+  if (-not ($version -match '^v(\d+)\.' -and [int]$Matches[1] -ge 24)) {
+    $found = if ($version) { " (found $version)" } else { '' }
+    Write-Host "Node.js 24 or newer is required$found. Install it with:" -ForegroundColor Yellow
+    Write-Host '  winget install OpenJS.NodeJS.LTS'
+    Write-Host 'Then open a new terminal (so PATH is updated) and try again.'
+    exit 1
+  }
+  # conhost --headless runs the console with no window; cmd does the redirection to the log.
+  # ponytail: the log only grows when the presence changes (a few lines per episode); no rotation.
+  "--headless cmd.exe /c `"`"$($node.Source)`" `"$Entry`" >> `"$Log`" 2>&1`""
+}
 
 function Get-App {
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
@@ -44,7 +55,7 @@ switch ($Action) {
     if (Get-App) { 'Already running.' }
     else {
       New-Item -ItemType Directory -Force $LogDir | Out-Null
-      Start-Process conhost.exe -ArgumentList $ConhostArgs -WorkingDirectory $Root -WindowStyle Hidden
+      Start-Process conhost.exe -ArgumentList (Get-ConhostArgs) -WorkingDirectory $Root -WindowStyle Hidden
       Start-Sleep -Seconds 3
       if (-not (Get-App)) { throw "Did not start. See $Log" }
       'Started in the background.'
@@ -60,7 +71,7 @@ switch ($Action) {
   'install' {
     New-Item -ItemType Directory -Force $LogDir | Out-Null
     $user = "$env:USERDOMAIN\$env:USERNAME"
-    $taskAction = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument $ConhostArgs -WorkingDirectory $Root
+    $taskAction = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument (Get-ConhostArgs) -WorkingDirectory $Root
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
     # No time limit (Windows kills tasks after 72h by default) and keep running on battery.
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries `
