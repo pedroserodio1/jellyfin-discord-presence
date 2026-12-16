@@ -17,11 +17,15 @@ export function createJellyfin(baseUrl: string, apiKey: string) {
   return {
     sessions: () => get<Session[]>("/Sessions"),
 
-    /** BaseItemDto não traz os ids da série, então o episódio precisa buscar a série. */
+    /**
+     * BaseItemDto não traz os ids da série, então o episódio precisa buscar a série.
+     * Usa a rota de lista: com API key (sem usuário), GET /Items/{id} responde 400 no 12.4.
+     */
     async seriesTmdbId(seriesId: string): Promise<string | null> {
       if (!seriesTmdb.has(seriesId)) {
-        const series = await get<{ ProviderIds?: Record<string, string | null> | null }>(`/Items/${seriesId}`);
-        seriesTmdb.set(seriesId, series.ProviderIds?.Tmdb ?? null);
+        type Page = { Items: { ProviderIds?: Record<string, string | null> | null }[] };
+        const { Items } = await get<Page>(`/Items?ids=${encodeURIComponent(seriesId)}&fields=ProviderIds`);
+        seriesTmdb.set(seriesId, Items[0]?.ProviderIds?.Tmdb ?? null);
       }
       return seriesTmdb.get(seriesId)!;
     },

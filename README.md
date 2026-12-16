@@ -132,7 +132,7 @@ npm run typecheck
 | Arquivo | Papel |
 | --- | --- |
 | `src/presence.ts` | Lógica pura: escolhe a sessão, monta a atividade e decide se mudou (é o que os testes cobrem) |
-| `src/jellyfin.ts` | `GET /Sessions` e o TMDB id da série (`GET /Items/{id}`) |
+| `src/jellyfin.ts` | `GET /Sessions` e o TMDB id da série (`GET /Items?ids=`) |
 | `src/tmdb.ts` | Pôster no TMDB, com cache |
 | `src/discord.ts` | Cliente do IPC local do Discord (named pipe `discord-ipc-N`) |
 | `src/index.ts` | Lê o `.env`, roda o ciclo de 15s e cuida da reconexão |
