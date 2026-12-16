@@ -1,0 +1,19 @@
+{
+  "name": "jellyfin-discord-presence",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mostra no Discord (Rich Presence) o que está tocando no Jellyfin.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}
